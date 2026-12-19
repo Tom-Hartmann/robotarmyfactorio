@@ -95,7 +95,7 @@ function handleOnEntityDied(event)
     local size_setting = settings.global["robotarmy-qrf-respect-squad-size"]
     local respect_squad_size = size_setting and size_setting.value or false
     for _, squad in pairs(squads) do
-        if squad and squad.unitGroup and squad.unitGroup.valid and squad.unitGroup.position then
+        if squad and not squad.manual and squad.unitGroup and squad.unitGroup.valid and squad.unitGroup.position then
             local distance = util.distance(squad.unitGroup.position, pos)
             if QRF_DEBUG_ENABLED then game.print("[QRF DEBUG] Squad " .. squad.squadID .. " distance: " .. distance .. " (max: " .. qrf_distance .. ")") end
             local squad_size_ok = not respect_squad_size or (squad.numMembers or 0) >= getSquadHuntSize(squad.force)
@@ -529,6 +529,7 @@ function reportSelectedUnits(event, alt)
                 if (squad and squad.unitGroup and squad.unitGroup.valid) then
                     --Game.print_all(string.format("Tool %s Selected alt-selected-area! Player ID %d, box %d,%d and %d,%d, droids in squad %d ", event.item, event.player_index, area.left_top.x,area.left_top.y, area.right_bottom.x, area.right_bottom.y, squad.numMembers ) )
                     --Game.print_all(string.format("Commanding Squad ID %d ...", storage.selected_squad[event.player_index]))
+                    squad.manual = nil
                     squad.command.type = commands.guard
                     orderSquadToAttack(squad, clickPosition)
                 end
@@ -635,7 +636,7 @@ function onPlayerJoined(event)
     if script.active_mods["Unit_Controll"] then
         game.players[playerIndex].print("Robot Army: Unit Control Mod is active! Please use Unit Control selection and command method. Automated behaviours disabled.")
     else
-        game.players[playerIndex].print("Robot Army: Unit Control Mod is NOT active! Use Squad Selection tool like normal. Automated behaviours enabled.")
+        game.players[playerIndex].print("Robot Army: Use the Army remote shortcut to command squads. Unassigned squads operate automatically.")
     end
 end
 

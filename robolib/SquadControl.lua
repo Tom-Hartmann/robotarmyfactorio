@@ -8,6 +8,7 @@ require("stdlib/game")
 require("robolib.targeting")
 
 function updateSquad(squad)
+    if squad.manual then return end
     if squadStillExists(squad) then -- if not, that means this squad has been deleted
         --LOGGER.log(string.format( "AI for squadref %d in tick table index %d is being executed now...", squadref, tickProcessIndex) )
         --CHECK IF SQUAD IS A GUARD SQUAD, AND CHOOSE WHICH AI FUNCTION TO CALL

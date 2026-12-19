@@ -74,16 +74,29 @@ script.on_event(defines.events.script_raised_built, handleOnScriptRaisedBuilt)
 script.on_event(defines.events.on_entity_died, handleOnEntityDied)
 script.on_event(defines.events.on_ai_command_completed, AiCommandCompleteHandler)
 
-function playerSelectedArea(event)
-    reportSelectedUnits(event, false)
-end
+local ArmyRemote = require("robolib.ArmyRemote")
+local ManualOrders = require("robolib.ManualOrders")
+local events = defines.events
 
-function playerAltSelectedArea(event)
-    reportSelectedUnits(event, true)
-end
+script.on_event({events.on_player_selected_area, events.on_player_alt_selected_area}, function(event)
+    if event.item == "ra-army-remote" then
+        ArmyRemote.select(event)
+    else
+        reportSelectedUnits(event, event.name == events.on_player_alt_selected_area)
+    end
+end)
+script.on_event({events.on_player_reverse_selected_area, events.on_player_alt_reverse_selected_area}, ArmyRemote.order)
+script.on_event(events.on_lua_shortcut, ArmyRemote.shortcut)
+script.on_event(events.on_gui_click, ArmyRemote.click)
+script.on_event(events.on_player_cursor_stack_changed, ArmyRemote.cursor)
+script.on_event({events.on_player_changed_force, events.on_player_changed_surface, events.on_player_removed}, ArmyRemote.reset)
 
-script.on_event(defines.events.on_player_selected_area, playerSelectedArea)
-script.on_event(defines.events.on_player_alt_selected_area, playerAltSelectedArea)
+script.on_nth_tick(30, function(event)
+    if not script.active_mods["Unit_Controll"] then
+        ManualOrders.tick()
+    end
+    if event.tick % 60 == 0 then ArmyRemote.tick() end
+end)
 
 -- this on tick handler will get replaced on the first tick after 'live' migrations have run
 script.on_event(defines.events.on_tick, bootstrap_migration_on_first_tick)

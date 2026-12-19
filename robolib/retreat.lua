@@ -84,7 +84,7 @@ function checkRetreatAssemblerForMergeableSquads(assembler, squads)
     local squadCount = 0
     local squadCloseCount = 0
     for squadID, squad in pairs(squads) do
-        if not squadStillExists(squad) then
+        if squad.manual or not squadStillExists(squad) then
             squads[squadID] = nil
         elseif shouldHunt(squad) then
             squads[squadID] = nil

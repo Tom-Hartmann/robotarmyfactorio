@@ -1,13 +1,34 @@
-# Robot Army mod for Factorio V2.1+
+# Robot Army with Army remote
 
-## Factorio Version
-Known to be compatible with Factorio v2.1.0. Requires at least v2.1 due to mod script API features used.
+This fork of [Kyranzor's Robot Army](https://github.com/kyranf/robotarmyfactorio) adds direct squad orders for Factorio 2.1. It keeps the mod ID `robotarmy` so existing factories can use it.
 
+## Install
+
+1. Close Factorio. Back up your save.
+2. Put `robotarmy_2.4.29.zip` in your Factorio mods folder. On Windows, use `%APPDATA%\Factorio\mods`. Keep the file zipped.
+3. Start Factorio. In **Mods**, enable **Robot Army - Army Remote**. Disable **Unit Control** if installed. That optional mod takes over movement and disables Robot Army squads.
+4. Load the save with this version active. If the shortcut is hidden, open the shortcut bar menu and pin **Robot Army remote**.
+
+Use the same mod version on all multiplayer clients and the server. An update from the official mod portal can replace this fork.
+
+## Command an army
+
+Click **Robot Army remote** on the shortcut bar. Drag over friendly droids to select their entire squads. Shift-drag to add more squads. The panel shows the squad count, droid count and current order.
+
+| Order | Action |
+| --- | --- |
+| Attack-move | Choose **Attack-move** and right-click a nest or the ground. Squads fight on the way, clear a 16-tile radius and hold there. |
+| Patrol | Choose **Patrol** and right-click the first point. Shift-right-click each additional point. Squads repeat the route in numerical order. Right-click again to replace the route. |
+| Follow me | Click **Follow me** to escort your character. Squads wait if you disconnect or leave their surface. |
+| Hold | Click **Hold** to stop the selected squads. |
+| Auto | Click **Auto** to release the selected squads to Robot Army's normal AI. |
+
+Space patrol points farther apart than the width of the formation. For 40 droids, try 40 tiles or more. If all points fit inside the formation, the squad can reach them without moving.
+
+Drag over empty ground to clear the selection. Press **Q** with default controls to put the remote away. Orders continue when you close the panel. Manual orders take priority over automatic hunting, merging and emergency defense. Other players on your force can give new orders to the same squads.
 
 ## Description
 A mod to add robot troop units and associated support buildings and items to produce and control them. Will allow the users to automate warfare against the Biters or other players if you are using a PvP scenario.
-
-Note the Unit Control mod works very well for controlling the Robot Army units and when active will disable normal automated squad control (to make it work smoother)
 
 Please see specific info about this mod's content [on the GitHub Wiki page](https://github.com/kyranf/robotarmyfactorio/wiki)
 

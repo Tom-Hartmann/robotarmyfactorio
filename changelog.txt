@@ -1,4 +1,11 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.4.29
+Date: 2026.12.19
+  Features:
+    - Added a Robot Army remote shortcut to select multiple squads and show their orders.
+    - Added follow, hold, attack-move, looping patrol routes and a return to automatic control.
+    - Protected manual orders from automatic merging and emergency response.
+---------------------------------------------------------------------------------------------------
 Version: 2.4.28
 Date: 2026.10.31
   Bugfixes:

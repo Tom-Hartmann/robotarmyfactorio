@@ -294,7 +294,7 @@ function getClosestSquadToPos(forceSquads, position, maxRange, ignore_squad,
     local closest_squad = nil
 
     for key, squad in pairs(forceSquads) do
-        if ignore_squad and squad == ignore_squad then
+        if squad.manual or squad == ignore_squad then
             goto continue
         end
         if not squad.unitGroup or not squad.unitGroup.valid then
@@ -326,7 +326,7 @@ end
 -- on avg twice as fast if you don't actually care about it being *the nearest* squad
 function getCloseEnoughSquadToSquad(forceSquads, squad, closeEnough, only_with_commands)
     for key, otherSquad in pairs(forceSquads) do
-        if squad == otherSquad then goto continue end
+        if otherSquad.manual or squad == otherSquad then goto continue end
         if only_with_commands and not table.contains(only_with_commands, otherSquad.command.type) then
             goto continue
         end
