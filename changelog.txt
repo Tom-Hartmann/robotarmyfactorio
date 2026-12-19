@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.4.30
+Date: 2026.12.19
+  Bugfixes:
+    - Check for disbanded groups during squad validation and selection (upstream #201 and #182).
+    - Keep the complete squad command during emergency defense and return guards to their post (upstream #207 and #203).
+    - Ignore overlapping alarms and alarms on other surfaces. Protect responding squads from automatic merges.
+    - Remove only the original selection tool's markers when changing squads.
+---------------------------------------------------------------------------------------------------
 Version: 2.4.29
 Date: 2026.12.19
   Features:

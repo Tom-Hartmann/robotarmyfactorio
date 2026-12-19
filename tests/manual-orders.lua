@@ -25,6 +25,39 @@ end
 
 local squad, player, destination, intermediate
 local laps, lastIndex = 0, 1
+local post, alarm, sawAttack, sawReturn
+
+-- A real death raises on_entity_died and calls handleOnEntityDied.
+local function destroyBuilding(surface, x, y)
+    local chest = assert(surface.create_entity{name = "wooden-chest", position = {x, y}, force = "player"})
+    local position = chest.position
+    assert(chest.die(game.forces.enemy))
+    return position
+end
+
+local function exerciseGuard(surface)
+    -- #201. A lost LuaCommandable must not cost us its surviving members.
+    squad.unitGroup.destroy()
+    assert(squadStillExists(squad) == squad, "Lost squad during group recreation")
+    assert(squad.unitGroup.valid and #squad.unitGroup.members == squad.numMembers, "Incomplete group")
+    post = squad.unitGroup.position
+    squad.home = post
+    squad.command = makeCommandTable(commands.guard, post, post)
+    squad.command.tick = game.tick
+    squad.command.extra = {route = {{tag = "original"}}}
+
+    -- #203 and #207. Overlapping alarms must preserve the first response and the guard post.
+    local original = squad.command
+    alarm = destroyBuilding(surface, -45, 0)
+    assert(squad.qrf_active, "No response to building death")
+    original.extra.route[1].tag = "changed after activation"
+    local saved = squad.qrf_original_state.command
+    assert(saved.extra.route[1].tag == "original", "Guard backup shares nested fields")
+    destroyBuilding(surface, 45, 20)
+    assert(squad.qrf_original_state.command == saved, "Second alarm replaced the guard backup")
+    assert(util.distance(squad.command.dest, alarm) < 1, "Second alarm redirected the squad")
+end
+
 function get_test_player(index)
     assert(index == player.index)
     return player
@@ -63,6 +96,8 @@ script.on_nth_tick(11, function(event)
         assert(laps >= 2, "Patrol did not repeat")
         log("TEST laps " .. laps)
         send("hold")
+        destroyBuilding(surface, -45, 0)
+        assert(not squad.qrf_active and squad.manual.mode == "hold", "Alarm overrode manual control")
     elseif t == 3520 then
         assert(squad.manual.mode == "hold")
         intermediate = assert(surface.create_entity{name = "biter-spawner", position = {18, 0}, force = "enemy"})
@@ -80,6 +115,23 @@ script.on_nth_tick(11, function(event)
         assert(util.distance(squad.unitGroup.position, player.physical_position) < 22, "Follow did not update")
         send("auto")
         assert(not squad.manual, "Manual orders still active")
+        exerciseGuard(surface)
+    elseif t > 7040 and t <= 11000 then
+        local position = squad.unitGroup.position
+        if util.distance(position, alarm) < 24 then sawAttack = true end
+        if squad.qrf_return_in_progress and not sawReturn then
+            sawReturn = true
+            destroyBuilding(surface, 45, -20)
+            assert(squad.qrf_return_in_progress, "Alarm interrupted return")
+        end
+    end
+    if t == 11000 then
+        assert(sawAttack and sawReturn, "Guard missed the alarm or return phase")
+        assert(not squad.qrf_active and not squad.qrf_return_in_progress, "Guard response did not end")
+        assert(not squad.qrf_original_state and not squad.qrf_activation_position, "Stale guard state")
+        assert(util.distance(squad.unitGroup.position, post) < 24, "Guard did not return to post")
+        assert(squad.command.type == commands.guard, "Guard role lost")
+        assert(squad.command.extra.route[1].tag == "original", "Nested guard command changed")
         log("TEST completed")
     end
 end)

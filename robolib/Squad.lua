@@ -38,6 +38,14 @@ function makeCommandTable(cmd_type, pos, dest)
 end
 
 
+local function hasValidGroup(squad)
+    return squad and not squad.deleted and squad.unitGroup and squad.unitGroup.valid
+end
+
+local function reserved(squad)
+    return squad.manual or squad.qrf_active or squad.qrf_return_in_progress
+end
+
 function createNewSquad(forceSquadsTable, entity)
     storage.uniqueSquadId  =  storage.uniqueSquadId  or  {}
     storage.uniqueSquadId[entity.force.name] = storage.uniqueSquadId[entity.force.name] or 1
@@ -61,6 +69,7 @@ function createNewSquad(forceSquadsTable, entity)
     --use the entity who is causing the new squad to be formed, for position.
     newsquad.unitGroup = entity.surface.create_unit_group({position=entity.position,
                                                            force=entity.force})
+    if not hasValidGroup(newsquad) then return nil end
     newsquad.squadID = squadID
     newsquad.patrolPoint1 = newsquad.home
     newsquad.patrolPoint2 = newsquad.home
@@ -149,8 +158,8 @@ function addMemberToSquad(squad, soldier)
             soldier.commandable.set_command{type=defines.command.go_to_location,destination=squad.unitGroup.position}
         end
 
-        squad.unitGroup.add_member(soldier)
-        squad.unitGroup.start_moving()
+        if hasValidGroup(squad) then squad.unitGroup.add_member(soldier) end
+        if hasValidGroup(squad) then squad.unitGroup.start_moving() end
         local bigEnoughToHunt = shouldHunt(squad)
         squad.numMembers = squad.numMembers + 1
         if not bigEnoughToHunt and shouldHunt(squad) then
@@ -186,7 +195,11 @@ function removeMemberFromSquad(squad, soldier_key, destroy_ug)
                 squad.unitGroup = surface.create_unit_group({position=validSoldier.position,
                                                              force=validSoldier.force})
                 for _, soldier in pairs(squad.members) do
-                    squad.unitGroup.add_member(soldier)
+                    if not hasValidGroup(squad) then break end
+                    if soldier.valid and soldier.surface == squad.unitGroup.surface
+                        and soldier.force == squad.unitGroup.force then
+                        squad.unitGroup.add_member(soldier)
+                    end
                 end
             end
         end
@@ -200,7 +213,8 @@ end
 
 function mergeSquads(squadA, squadB)
     -- confirm that these can reasonably be merged
-    if squadA.force ~= squadB.force or
+    if not hasValidGroup(squadA) or not hasValidGroup(squadB) or reserved(squadA) or reserved(squadB) or
+        squadA.force ~= squadB.force or
         squadA.unitGroup.surface ~= squadB.unitGroup.surface
     then return nil end -- then it can't be merged!
 
@@ -289,18 +303,18 @@ end
 
 --input is table of squads (storage.Squads[force.name]), and position to find closest to
 function getClosestSquadToPos(forceSquads, position, maxRange, ignore_squad,
-                              only_with_squad_commands)
+                              only_with_squad_commands, surface)
     local leastDist = maxRange
     local closest_squad = nil
 
     for key, squad in pairs(forceSquads) do
-        if squad.manual or squad == ignore_squad then
+        if reserved(squad) or squad == ignore_squad or (surface and squad.surface and squad.surface ~= surface) then
             goto continue
         end
         if not squad.unitGroup or not squad.unitGroup.valid then
             squad = validateSquadIntegrity(squad)
         end
-        if squad then
+        if hasValidGroup(squad) and (not surface or squad.unitGroup.surface == surface) then
             if only_with_squad_commands and not table.contains(only_with_squad_commands, squad.command.type) then
                 goto continue -- we're not interested in a squad with this active command
             end
@@ -313,7 +327,7 @@ function getClosestSquadToPos(forceSquads, position, maxRange, ignore_squad,
         ::continue::
     end
 
-    if (leastDist >= maxRange or closest_squad == nil) then
+    if leastDist >= maxRange or not hasValidGroup(closest_squad) then
         --LOGGER.log("getClosestSquadToPos - no squad found or squad too far away")
         return nil
     end
@@ -326,12 +340,13 @@ end
 -- on avg twice as fast if you don't actually care about it being *the nearest* squad
 function getCloseEnoughSquadToSquad(forceSquads, squad, closeEnough, only_with_commands)
     for key, otherSquad in pairs(forceSquads) do
-        if otherSquad.manual or squad == otherSquad then goto continue end
+        if reserved(otherSquad) or squad == otherSquad then goto continue end
         if only_with_commands and not table.contains(only_with_commands, otherSquad.command.type) then
             goto continue
         end
         otherSquad = validateSquadIntegrity(otherSquad)
-        if otherSquad then
+        if hasValidGroup(squad) and hasValidGroup(otherSquad)
+            and squad.unitGroup.surface == otherSquad.unitGroup.surface then
             local distance = util.distance(squad.unitGroup.position,
                                            otherSquad.unitGroup.position)
             if distance <= closeEnough then
@@ -371,7 +386,7 @@ function recreateUnitGroupForSquad(squad, pos)
     if pos ~= nil then
         local surface = getSquadSurface(squad)
         local unitGroup = surface.create_unit_group({position=pos, force=squad.force})
-        if unitGroup then
+        if unitGroup and unitGroup.valid then
             ses_statistics.createUnitGroupSuccesses = ses_statistics.createUnitGroupSuccesses + 1
             squad.command.state_changed_since_last_command = true
             LOGGER.log(string.format("Recreated unit group at (%d,%d) for squad %d of size %d.",
@@ -402,7 +417,7 @@ function squadStillExists(squad)
             squad = trimSquad(squad)
         end
     end
-    return squad
+    if hasValidGroup(squad) then return squad end
 end
 
 
@@ -498,6 +513,8 @@ function attemptToTeleport(squad, soldier, key, soldier_group_distance)
             squad.unitGroup.position.y)
         LOGGER.log(msg)
         if teleportSoldierToUnitGroup(soldier, squad.unitGroup) then
+            -- Teleporting the last attached unit can destroy its group.
+            if not hasValidGroup(squad) then return true end
             ses_statistics.soldierUnitGroupReadds = ses_statistics.soldierUnitGroupReadds + 1
             ses_statistics.teleports = ses_statistics.teleports + 1
             squad.unitGroup.add_member(soldier)
@@ -605,7 +622,7 @@ function validateSquadIntegrity(squad)
         recreatedUG = true
 
         local soldiers_far = howManySoldiersFar(squad)
-        if any_soldiers_far then
+        if soldiers_far > 0 then
             msg = string.format("Squad %d has %d soldiers far from its unit group, " ..
                                     "which may have caused the unit group to disintegrate.",
                                 squad.squadID, soldiers_far)
@@ -638,18 +655,10 @@ function validateSquadIntegrity(squad)
     end
 
 
-    --do another check for the unit group being valid before doing the next steps
-    if not squad.unitGroup or not squad.unitGroup.valid then
-        squad.unitGroup = recreateUnitGroupForSquad(squad, pos)
-    end
-
-    if not squad.unitGroup or not squad.unitGroup.valid then
-        return nil, false --give up
-    end
-    
-    -- check each droid individually to confirm that it is part of the unitGroup
+    -- Moving or kicking a droid can delete its old group. Leave recovery
+    -- to the next scheduled validation instead of reading a stale handle.
     for key, soldier in pairs(squad.members) do
-
+        if not hasValidGroup(squad) then return nil, false end
         if not table.contains(squad.unitGroup.members, soldier) then
             if not recreatedUG then
                 ses_statistics.soldierUnitGroupDepartures = ses_statistics.soldierUnitGroupDepartures + 1
@@ -661,7 +670,7 @@ function validateSquadIntegrity(squad)
                 LOGGER.log(msg)
                 squad.unitGroup.destroy()
                 squad.unitGroup = recreateUnitGroupForSquad(squad, pos)
-                if not squad.unitGroup then return nil end
+                if not hasValidGroup(squad) then return nil, false end
             else -- (everyone is on the same surface)
                 local soldier_group_distance = util.distance(pos, soldier.position)
                 if soldier_group_distance > SQUAD_UNITGROUP_FAILURE_DISTANCE_ESTIMATE then
@@ -706,6 +715,8 @@ function validateSquadIntegrity(squad)
         end
     end
 
+    if not hasValidGroup(squad) then return nil, false end
+
     -- this is our alternative to situations where disbanding and retreating a broken squad
     -- is undesireable - either because the squad is a single member (which means it can't benefit
     -- from being split from other members) or because the squad is already at the 'safe space'
@@ -718,6 +729,7 @@ function validateSquadIntegrity(squad)
         LOGGER.log(msg)
         Game.print_force(squad.force, msg)
         orderSquadToWander(squad, pos)
+        if not hasValidGroup(squad) then return nil, false end
         return squad, false
     elseif retreat then
         msg = string.format(
@@ -726,6 +738,7 @@ function validateSquadIntegrity(squad)
         LOGGER.log(msg)
         Game.print_force(squad.force, msg)
         orderSquadToRetreat(squad)
+        if not hasValidGroup(squad) then return nil, false end
         return squad, false
     else
         return squad, true
@@ -807,6 +820,7 @@ end
 -- be interpreted at future game ticks. both result in a command
 -- to 'wander' at the location specified.
 function orderSquadToWander(squad, position, guard)
+    if not hasValidGroup(squad) then return end
     squad.command.pos = squad.unitGroup.position
     local COMMAND_NAME = "WANDER"
     squad.command.type = commands.assemble
@@ -825,7 +839,7 @@ function orderSquadToWander(squad, position, guard)
                                  distraction=defines.distraction.by_enemy})
     squad.command.tick = game.tick
     squad.command.state_changed_since_last_command = false
-    squad.unitGroup.start_moving()
+    if hasValidGroup(squad) then squad.unitGroup.start_moving() end
 end
 
 
@@ -847,13 +861,13 @@ function orderSquadToAttack(squad, position)
                                  radius=2, distraction=defines.distraction.by_anything})
     squad.command.state_changed_since_last_command = false
     squad.command.tick = game.tick
-    squad.unitGroup.start_moving()
+    if hasValidGroup(squad) then squad.unitGroup.start_moving() end
 end
 
 
 function debugPrintSquad(squad)
     local ug_state = -1
-    if squad.unitGroup then ug_state = squad.unitGroup.state end
+    if hasValidGroup(squad) then ug_state = squad.unitGroup.state end
     local msg = string.format("sqd %d, sz %d, ug? %s, ugst %s, cmd %s, tick %d",
                               squad.squadID, squad.numMembers, tostring(squad.unitGroup ~= nil),
                               tostring(ug_state), tostring(squad.command.type), game.tick)

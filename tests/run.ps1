@@ -22,7 +22,7 @@ $engine = "$mod\robolib\ManualOrders.lua"
 (Get-Content $engine -Raw).Replace('game.get_player(order.player_index)', 'get_test_player(order.player_index)') |
     Set-Content $engine -Encoding utf8
 Add-Content "$mod\control.lua" -Value ("`n" + (Get-Content "$PSScriptRoot\manual-orders.lua" -Raw))
-& $exe @options --benchmark $save --benchmark-ticks 7200 --benchmark-runs 1 |
+& $exe @options --benchmark $save --benchmark-ticks 11100 --benchmark-runs 1 |
     Tee-Object -FilePath "$work\benchmark.log" | Out-Host
 if ($LASTEXITCODE -ne 0 -or !(Select-String -Quiet -Path "$work\benchmark.log" -Pattern 'TEST completed')) {
     throw "Manual order tests failed"

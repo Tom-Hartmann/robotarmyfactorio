@@ -39,7 +39,7 @@ function orderSquadToRetreat(squad)
             if squad.unitGroup.valid then
                 debugSquadOrder(squad, "RETREAT TO ASSEMBLER", retreatPos)
                 setGoThenWanderCompoundCommand(squad.unitGroup, retreatPos)
-                squad.unitGroup.start_moving()
+                if squad.unitGroup.valid then squad.unitGroup.start_moving() end
             end
         end
 
@@ -84,7 +84,7 @@ function checkRetreatAssemblerForMergeableSquads(assembler, squads)
     local squadCount = 0
     local squadCloseCount = 0
     for squadID, squad in pairs(squads) do
-        if squad.manual or not squadStillExists(squad) then
+        if squad.manual or squad.qrf_active or squad.qrf_return_in_progress or not squadStillExists(squad) then
             squads[squadID] = nil
         elseif shouldHunt(squad) then
             squads[squadID] = nil
@@ -100,7 +100,7 @@ function checkRetreatAssemblerForMergeableSquads(assembler, squads)
                     -- LOGGER.log(string.format(
                     --             " ---- Squad %d sz %d is near its retreating assembler.",
                     --             squad.squadID, squad.numMembers))
-                    if mergeableSquad then -- we already found a mergeable squad nearby
+                    if mergeableSquad and mergeableSquad.unitGroup and mergeableSquad.unitGroup.valid then
                         -- are we close enough to this other squad to merge?
                         if util.distance(mergeableSquad.unitGroup.position,
                                          squadPos) < MERGE_RANGE

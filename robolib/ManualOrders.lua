@@ -1,3 +1,4 @@
+local QRF = require("robolib.QRF")
 local ManualOrders = {}
 
 local FOLLOW_RADIUS = 6
@@ -28,6 +29,7 @@ local function ensureGroup(squad)
         if unit.force == group.force and unit.surface == group.surface
             and unit.commandable and unit.commandable.parent_group ~= group then
             group.add_member(unit)
+            if not group.valid then return nil end
         end
     end
     if squad.manual then squad.manual.check = game.tick + 180 end
@@ -37,6 +39,7 @@ end
 local function send(group, order, command)
     command.distraction = defines.distraction.by_enemy
     group.set_command(command)
+    if not group.valid then return end
     group.start_moving()
     order.sent = game.tick
     order.destination = command.destination
@@ -125,14 +128,7 @@ function ManualOrders.issue(squad, mode, player, position)
         mode = "patrol"
     end
 
-    -- Preserve the original guard role when interrupting emergency response.
-    if squad.qrf_original_state then
-        squad.command.type = squad.qrf_original_state.command_type
-    end
-    squad.qrf_active = false
-    squad.qrf_return_in_progress = false
-    squad.qrf_original_state = nil
-    squad.qrf_activation_position = nil
+    QRF.restore(squad)
 
     if mode == "auto" then
         squad.manual = nil
