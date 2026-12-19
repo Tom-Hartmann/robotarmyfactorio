@@ -92,12 +92,7 @@ script.on_event(events.on_gui_click, ArmyRemote.click)
 script.on_event(events.on_player_cursor_stack_changed, ArmyRemote.cursor)
 script.on_event({events.on_player_changed_force, events.on_player_changed_surface, events.on_player_removed}, ArmyRemote.reset)
 
-script.on_nth_tick(30, function(event)
-    if not script.active_mods["Unit_Controll"] then
-        ManualOrders.tick()
-    end
-    if event.tick % 60 == 0 then ArmyRemote.tick() end
-end)
+script.on_nth_tick(60, ArmyRemote.tick)
 
 -- this on tick handler will get replaced on the first tick after 'live' migrations have run
 script.on_event(defines.events.on_tick, bootstrap_migration_on_first_tick)

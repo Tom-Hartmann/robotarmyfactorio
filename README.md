@@ -5,7 +5,7 @@ This fork of [Kyranzor's Robot Army](https://github.com/kyranf/robotarmyfactorio
 ## Install
 
 1. Close Factorio. Back up your save.
-2. Put `robotarmy_2.4.32.zip` in your Factorio mods folder. On Windows, use `%APPDATA%\Factorio\mods`. Keep the file zipped.
+2. Put `robotarmy_2.4.33.zip` in your Factorio mods folder. On Windows, use `%APPDATA%\Factorio\mods`. Keep the file zipped.
 3. Start Factorio. In **Mods**, enable **Robot Army - Army Remote**. Disable **Unit Control** if installed. That optional mod takes over movement and disables Robot Army squads.
 4. Load the save with this version active. If the shortcut is hidden, open the shortcut bar menu and pin **Robot Army remote**.
 
@@ -27,6 +27,10 @@ Space patrol points farther apart than the width of the formation. For 40 droids
 
 Drag over empty ground to clear the selection. Press **Q** with default controls to put the remote away. Orders continue when you close the panel. Manual orders take priority over automatic hunting, merging and emergency defense. Other players on your force can give new orders to the same squads.
 
+## Radar coverage
+
+Squads patrol, fight and pack survivors outside radar coverage. Droids provide short-range visibility on your map while deployed. When they leave or pack up, the area can go dark again. Construction bots need construction coverage and storage to collect packed droids.
+
 ## Recover droids
 
 - **Pick up** puts the selected squads in your inventory on the same surface. Droids that do not fit stay deployed.
@@ -42,7 +46,7 @@ Automatic squads respond to building losses on their own surface. While a squad 
 
 ## Regression tests
 
-Run `powershell -File tests/run.ps1` on Windows with Factorio 2.1 installed. The runner creates a temporary map and mod folder. It uses a simulated player for the follow test.
+Run `powershell -File tests/run.ps1` on Windows with Factorio 2.1 installed. The runner creates a temporary map and mod folder. It uses a simulated player for the follow test. Add `-NoRadar` to disable the test droids' own radar in the temporary copy and check that the arena stays outside live radar coverage.
 
 ## Description
 A mod to add robot troop units and associated support buildings and items to produce and control them. Will allow the users to automate warfare against the Biters or other players if you are using a PvP scenario.

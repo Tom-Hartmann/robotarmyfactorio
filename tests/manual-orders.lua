@@ -115,6 +115,9 @@ script.on_nth_tick(11, function(event)
     if t == 0 then return end
     local surface = game.surfaces[1]
     if t == 11 then
+        -- Initialise the force map on a distant chunk, outside the test arena.
+        -- Brand-new benchmark surfaces otherwise have no map to update.
+        game.forces.player.chart(surface, {{110,110},{115,115}})
         squad = spawn(surface)
         player = {
             index = 1, force = game.forces.player, physical_surface = surface,
@@ -123,6 +126,18 @@ script.on_nth_tick(11, function(event)
         send("patrol", -28, -20)
         send("append", 25, -20)
         send("append", 0, 25)
+    end
+    if testNoRadar and t < 14300 then
+        local force = game.forces.player
+        for x = -2, 1 do
+            for y = -1, 0 do
+                assert(not force.is_chunk_visible(surface, {x, y}), "Unexpected radar coverage")
+            end
+        end
+    elseif not testNoRadar and #game.connected_players > 0 and t == 3300 then
+        local pos = squad.unitGroup.position
+        assert(game.forces.player.is_chunk_visible(surface, {math.floor(pos.x/32), math.floor(pos.y/32)}),
+            "Droids did not provide local visibility")
     end
     if t <= 3300 then
         local order = squad.manual
@@ -186,6 +201,7 @@ script.on_nth_tick(11, function(event)
             end
         end
         assert(packed == survivors, "Unexpected number of packed droids")
+        if testNoRadar then log("TEST patrol, combat and recovery passed without radar") end
         log("TEST recovered " .. packed .. " droids")
         local pos = assert(surface.find_non_colliding_position("roboport", {-35, 10}, 15, 1))
         port = assert(surface.create_entity{name = "roboport", position = pos, force = "player"})

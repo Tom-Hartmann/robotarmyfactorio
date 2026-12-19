@@ -659,7 +659,10 @@ function validateSquadIntegrity(squad)
     -- to the next scheduled validation instead of reading a stale handle.
     for key, soldier in pairs(squad.members) do
         if not hasValidGroup(squad) then return nil, false end
-        if not table.contains(squad.unitGroup.members, soldier) then
+        -- Reading group.members builds a full array. Check the soldier directly
+        -- so validation only visits each member once.
+        local commandable = soldier.commandable
+        if not commandable or not commandable.valid or commandable.parent_group ~= squad.unitGroup then
             if not recreatedUG then
                 ses_statistics.soldierUnitGroupDepartures = ses_statistics.soldierUnitGroupDepartures + 1
             end

@@ -1,5 +1,6 @@
 # Run from a checkout with Windows PowerShell or pwsh.
 param(
+    [switch]$NoRadar,
     [string]$FactorioRoot = 'C:\Program Files (x86)\Steam\steamapps\common\Factorio',
     [string]$Repo = (Split-Path -Parent $PSScriptRoot)
 )
@@ -10,6 +11,11 @@ Write-Host "Test files and logs in $work"
 $mod = "$work\mods\robotarmy"
 New-Item -ItemType Directory -Path $mod,"$work\write" -Force | Out-Null
 Get-ChildItem $Repo -Exclude .git,tests | Copy-Item -Destination $mod -Recurse
+if ($NoRadar) {
+    # Remove even the droids' own radar in the isolated test copy.
+    Add-Content "$mod\data.lua" -Value "`ndata.raw.unit['terminator'].radar_range = 0"
+    Add-Content "$mod\control.lua" -Value "`nlocal testNoRadar = true"
+}
 $config = "$work\config.ini"
 "[path]`nread-data=$FactorioRoot\data`nwrite-data=$work\write" | Set-Content $config -Encoding ascii
 $options = @('--config',$config,'--mod-directory',"$work\mods")

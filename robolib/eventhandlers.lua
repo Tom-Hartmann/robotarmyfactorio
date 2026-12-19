@@ -1,4 +1,5 @@
 local QRF = require("robolib.QRF")
+local ManualOrders = require("robolib.ManualOrders")
 
 -- QRF: Helper function to get current QRF distance setting
 function getQrfDistance()
@@ -202,7 +203,9 @@ function processSquadUpdatesForTick(force_name, tickProcessIndex)
                 -- local squad = storage.Squads[force_name][squadref]
                 -- if not squad.force then squad.force = force
                 local squad = squadTable[squadref]
-                if not QRF.update(squad) then
+                if squad.manual then
+                    ManualOrders.update(squad)
+                elseif not QRF.update(squad) then
                     updateSquad(squad)
                 end
             else
@@ -211,10 +214,15 @@ function processSquadUpdatesForTick(force_name, tickProcessIndex)
                 storage.updateTable[force_name][tickProcessIndex][i] = nil
             end
         end
+        -- Use the existing 60 tick schedule. Manual orders get a second
+        -- update halfway through the cycle, without a periodic full-army scan.
+        local opposite = (tickProcessIndex + 29) % 60 + 1
+        for _, id in pairs(forceTickTable[opposite]) do
+            local squad = squadTable[id]
+            if squad and squad.manual then ManualOrders.update(squad) end
+        end
     end
 end
-
-
 
 function reportSelectedUnits(event, alt)
     if (event.item == "droid-selection-tool") then

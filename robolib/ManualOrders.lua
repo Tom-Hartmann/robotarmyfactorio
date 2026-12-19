@@ -27,8 +27,9 @@ local function ensureGroup(squad)
     end
 
     for _, unit in pairs(squad.members) do
-        if unit.force == group.force and unit.surface == group.surface
-            and unit.commandable and unit.commandable.parent_group ~= group then
+        local commandable = unit.commandable
+        if commandable and commandable.valid and commandable.parent_group ~= group
+            and unit.force == group.force and unit.surface == group.surface then
             group.add_member(unit)
             if not group.valid then return nil end
         end
@@ -153,12 +154,6 @@ function ManualOrders.issue(squad, mode, player, position, recover)
     return true
 end
 
-function ManualOrders.tick()
-    for _, squads in pairs(storage.Squads or {}) do
-        for _, squad in pairs(squads) do
-            if squad.manual then update(squad) end
-        end
-    end
-end
+ManualOrders.update = update
 
 return ManualOrders

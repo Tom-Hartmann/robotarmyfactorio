@@ -11,12 +11,16 @@ local function holding(player)
 end
 
 local function close(player, state)
-    local frame = player.gui.left[tool]
+    local frame = player and player.gui.left[tool]
     if frame then frame.destroy() end
     for _, object in pairs(state.drawings) do
         if object.valid then object.destroy() end
     end
     state.drawings = {}
+    for _, ring in pairs(state.rings or {}) do
+        if ring.valid then ring.destroy() end
+    end
+    state.rings = nil
     state.open = false
 end
 
@@ -25,7 +29,7 @@ function ArmyRemote.reset(event)
     local state = storage.armyRemote and storage.armyRemote[index]
     if not state then return end
     local player = game.get_player(index)
-    if player then close(player, state) end
+    close(player, state)
     storage.armyRemote[index] = nil
 end
 
@@ -79,7 +83,8 @@ local function selected(player, state)
     return result
 end
 
--- Keep overlays private. The short lifetime also removes them if a player disappears.
+-- Entity targets follow their droids automatically. Only add or remove
+-- selection rings when the set of selected droids changes.
 local function refresh(player, state)
     local frame = player.gui.left[tool]
     if frame and not frame.collect then frame.destroy() frame = nil end
@@ -88,6 +93,9 @@ local function refresh(player, state)
     local squads = selected(player, state)
     local units = 0
     local previous = state.drawings
+    local oldRings = state.rings or {}
+    local rings = {}
+    state.rings = rings
     state.drawings = {}
     local function draw(method, args)
         args.players = {player}
@@ -101,7 +109,14 @@ local function refresh(player, state)
         for _, unit in pairs(squad.members) do
             if unit.valid and unit.surface == player.surface and unit.force == player.force then
                 units = units + 1
-                draw(rendering.draw_circle, {target=unit, radius=0.65, color=teal, width=2, draw_on_ground=true})
+                local id = unit.unit_number
+                local ring = oldRings[id]
+                if not ring or not ring.valid then
+                    ring = rendering.draw_circle{target=unit, radius=0.65, color=teal, width=2,
+                        draw_on_ground=true, players={player}, surface=player.surface}
+                end
+                rings[id] = ring
+                oldRings[id] = nil
             end
         end
         local manual = squad.manual
@@ -124,6 +139,9 @@ local function refresh(player, state)
                 end
             end
         end
+    end
+    for _, ring in pairs(oldRings) do
+        if ring.valid then ring.destroy() end
     end
     for _, object in pairs(previous) do
         if object.valid then object.destroy() end
