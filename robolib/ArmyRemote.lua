@@ -1,4 +1,5 @@
 local ManualOrders = require("robolib.ManualOrders")
+local Recovery = require("robolib.Recovery")
 local ArmyRemote = {}
 local tool = "ra-army-remote"
 local teal = {r=0.25, g=1, b=0.8}
@@ -57,6 +58,10 @@ local function panel(player)
     buttons("target", {"attack", "patrol"})
     frame.add{type="label", name="hint"}
     frame.add{type="label", caption={"army-remote.extend"}}
+    frame.add{type="line"}
+    buttons("collect", {"pickup", "mark"})
+    frame.add{type="checkbox", name="after_attack", state=false,
+        caption={"army-remote.after-attack"}, tooltip={"army-remote.after-attack-tip"}}
     return frame
 end
 
@@ -76,7 +81,9 @@ end
 
 -- Keep overlays private. The short lifetime also removes them if a player disappears.
 local function refresh(player, state)
-    local frame = player.gui.left[tool] or panel(player)
+    local frame = player.gui.left[tool]
+    if frame and not frame.collect then frame.destroy() frame = nil end
+    frame = frame or panel(player)
     state.open = true
     local squads = selected(player, state)
     local units = 0
@@ -123,6 +130,8 @@ local function refresh(player, state)
     end
     frame.summary.caption = {"army-remote.summary", #squads, units, {"army-remote."..(status or "none")}}
     for _, button in pairs(frame.direct.children) do button.enabled = #squads > 0 end
+    frame.collect.pickup.enabled = units > 0 and player.physical_surface == player.surface
+    frame.collect.mark.enabled = units > 0
     frame.target.attack.toggled = state.mode == "attack"
     frame.target.patrol.toggled = state.mode == "patrol"
     frame.hint.caption = {"army-remote."..state.mode.."-hint"}
@@ -179,8 +188,10 @@ end
 local function issue(player, state, mode, point)
     local squads = selected(player, state)
     local count = 0
+    local frame = player.gui.left[tool]
+    local recover = frame and frame.after_attack and frame.after_attack.state
     for _, squad in ipairs(squads) do
-        if ManualOrders.issue(squad, mode, player, point) then count = count + 1 end
+        if ManualOrders.issue(squad, mode, player, point, recover) then count = count + 1 end
     end
     local message = {"army-remote.sent", {"army-remote."..mode}, count, #squads}
     if #squads == 0 then message = {"army-remote.empty"}
@@ -215,6 +226,12 @@ function ArmyRemote.click(event)
         refresh(player, state)
     elseif button.parent == frame.direct then
         issue(player, state, button.name)
+    elseif button.parent == frame.collect then
+        local pickup = button.name == "pickup"
+        if pickup and player.physical_surface ~= player.surface then return end
+        local count, left = Recovery.collect(selected(player, state), pickup and player or nil)
+        player.print({"army-remote."..button.name.."-result", count, left})
+        refresh(player, state)
     end
 end
 

@@ -5,7 +5,7 @@ This fork of [Kyranzor's Robot Army](https://github.com/kyranf/robotarmyfactorio
 ## Install
 
 1. Close Factorio. Back up your save.
-2. Put `robotarmy_2.4.31.zip` in your Factorio mods folder. On Windows, use `%APPDATA%\Factorio\mods`. Keep the file zipped.
+2. Put `robotarmy_2.4.32.zip` in your Factorio mods folder. On Windows, use `%APPDATA%\Factorio\mods`. Keep the file zipped.
 3. Start Factorio. In **Mods**, enable **Robot Army - Army Remote**. Disable **Unit Control** if installed. That optional mod takes over movement and disables Robot Army squads.
 4. Load the save with this version active. If the shortcut is hidden, open the shortcut bar menu and pin **Robot Army remote**.
 
@@ -26,6 +26,15 @@ Click **Robot Army remote** on the shortcut bar. Drag over friendly droids to se
 Space patrol points farther apart than the width of the formation. For 40 droids, try 40 tiles or more. If all points fit inside the formation, the squad can reach them without moving.
 
 Drag over empty ground to clear the selection. Press **Q** with default controls to put the remote away. Orders continue when you close the panel. Manual orders take priority over automatic hunting, merging and emergency defense. Other players on your force can give new orders to the same squads.
+
+## Recover droids
+
+- **Pick up** puts the selected squads in your inventory on the same surface. Droids that do not fit stay deployed.
+- **Mark for bots** packs the selected squads into items at their current positions. Construction bots collect the items when they have coverage and storage space.
+- Select **Mark survivors after attack-move** before giving an attack order to pack the survivors automatically. The order keeps this setting when you close the remote.
+- Drag an unfiltered red deconstruction planner over droids on **Hold**, including squads that finished an attack. Only droids inside the rectangle get packed. The planner still marks buildings and other objects as usual.
+
+Packing preserves quality and remaining health. Canceling a collection job leaves the packed item on the ground. Place the item again to deploy the droid.
 
 ## Emergency defense
 

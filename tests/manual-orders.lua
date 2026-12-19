@@ -89,6 +89,22 @@ function get_test_player(index)
     return player
 end
 
+local Recovery = require("robolib.Recovery")
+local survivors, port, chest
+local function exerciseRecovery(surface)
+    local inventory = game.create_inventory(1)
+    inventory.insert{name = "iron-plate", count = 1}
+    player.get_main_inventory = function() return inventory end
+    local count, left = Recovery.collect({squad}, player)
+    assert(count == 0 and left == squad.numMembers and left > 0, "Full inventory lost units")
+    inventory.destroy()
+    survivors = squad.numMembers
+    local target = {x = -35, y = 10}
+    destination = assert(surface.create_entity{name = "biter-spawner", position = target, force = "enemy"})
+    assert(ManualOrders.issue(squad, "attack", player, target, true))
+    assert(not squad.deleted, "Packed before attack finished")
+end
+
 local function send(mode, x, y)
     log("TEST command " .. mode)
     assert(ManualOrders.issue(squad, mode, player, x and {x = x, y = y}), "Rejected " .. mode)
@@ -159,6 +175,31 @@ script.on_nth_tick(11, function(event)
         assert(squad.command.type == commands.guard, "Guard role lost")
         assert(squad.command.extra.route[1].tag == "original", "Nested guard command changed")
         exerciseWarnings(surface)
+        exerciseRecovery(surface)
+    elseif t == 14300 then
+        assert(not destination.valid and squad.deleted, "Attack recovery did not finish")
+        local packed = 0
+        for _, item in pairs(surface.find_entities_filtered{type = "item-entity"}) do
+            if item.stack.name == "terminator" then
+                assert(item.to_be_deconstructed(), "Missing bot job")
+                packed = packed + item.stack.count
+            end
+        end
+        assert(packed == survivors, "Unexpected number of packed droids")
+        log("TEST recovered " .. packed .. " droids")
+        local pos = assert(surface.find_non_colliding_position("roboport", {-35, 10}, 15, 1))
+        port = assert(surface.create_entity{name = "roboport", position = pos, force = "player"})
+        port.energy = 100000000
+        port.insert{name = "construction-robot", count = 4}
+        local storagePos = assert(surface.find_non_colliding_position("storage-chest", pos, 12, 1))
+        chest = assert(surface.create_entity{name = "storage-chest", position = storagePos, force = "player"})
+    elseif t > 14300 then
+        port.energy = 100000000
+    end
+    if t == 16500 then
+        local inventory = chest.get_inventory(defines.inventory.chest)
+        assert(inventory.get_item_count("terminator") > 0, "Bots did not deliver any droids")
+        log("TEST bot delivery passed")
         log("TEST completed")
     end
 end)

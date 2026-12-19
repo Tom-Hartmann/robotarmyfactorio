@@ -86,6 +86,7 @@ script.on_event({events.on_player_selected_area, events.on_player_alt_selected_a
     end
 end)
 script.on_event({events.on_player_reverse_selected_area, events.on_player_alt_reverse_selected_area}, ArmyRemote.order)
+script.on_event(events.on_player_deconstructed_area, require("robolib.Recovery").planner)
 script.on_event(events.on_lua_shortcut, ArmyRemote.shortcut)
 script.on_event(events.on_gui_click, ArmyRemote.click)
 script.on_event(events.on_player_cursor_stack_changed, ArmyRemote.cursor)

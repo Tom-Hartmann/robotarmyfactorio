@@ -1,3 +1,4 @@
+local Recovery = require("robolib.Recovery")
 local QRF = require("robolib.QRF")
 local ManualOrders = {}
 
@@ -84,6 +85,12 @@ local function update(squad)
         if order.sent and idle and util.distance(group.position, target) <= ATTACK_RADIUS + margin then
             order.mode = "hold"
             stop(group, order)
+            if order.recover then
+                order.recover = nil
+                local _, left = Recovery.collect({squad})
+                local player = game.get_player(order.player_index)
+                if left > 0 and player then player.print({"army-remote.unpacked", left}) end
+            end
         elseif not order.sent or retry then
             send(group, order, {type = defines.command.attack_area,
                 destination = target, radius = ATTACK_RADIUS})
@@ -108,7 +115,7 @@ local function update(squad)
     end
 end
 
-function ManualOrders.issue(squad, mode, player, position)
+function ManualOrders.issue(squad, mode, player, position, recover)
     if not squad or squad.deleted or squad.force ~= player.force then return false end
     if mode == "follow" and player.physical_surface ~= getSquadSurface(squad) then return false end
     if mode == "append" or mode == "patrol" or mode == "attack" then
@@ -137,6 +144,7 @@ function ManualOrders.issue(squad, mode, player, position)
         squad.command.state_changed_since_last_command = true
     else
         squad.manual = {
+            recover = mode == "attack" and recover or nil,
             mode = mode, player_index = player.index, index = 1,
             points = (mode == "patrol" or mode == "attack") and {position} or {}
         }

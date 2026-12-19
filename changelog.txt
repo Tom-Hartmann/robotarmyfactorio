@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.4.32
+Date: 2026.12.19
+  Features:
+    - Added direct pickup and construction bot collection to the Army remote.
+    - Added optional collection after attack-move and red planner support for squads on Hold.
+  Changes:
+    - Reduced the volume and overlap of Defender gunfire and flight sounds.
+---------------------------------------------------------------------------------------------------
 Version: 2.4.31
 Date: 2026.12.19
   Changes:

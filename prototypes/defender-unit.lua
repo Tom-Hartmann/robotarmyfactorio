@@ -1,5 +1,8 @@
 require("config.config")
 
+local gunshots = make_light_gunshot_sounds()
+for _, shot in ipairs(gunshots) do shot.volume = 0.14 end
+
 local defenderUnitAnim =
 {
   layers =
@@ -84,7 +87,11 @@ data:extend({
     projectile_creation_distance = 0.6,
     range = 12,
     min_attack_distance = 8,
-    sound = make_light_gunshot_sounds(),
+    sound = {
+      variations = gunshots,
+      aggregation = {max_count = 2, remove = true, count_already_playing = true},
+      audible_distance_modifier = 0.6
+    },
     ammo_type =
     {
       category = "bullet",
@@ -128,15 +135,14 @@ data:extend({
     {
     sound =
     {
-      { filename = "__base__/sound/flying-robot-1.ogg", volume = 0.6 },
-      { filename = "__base__/sound/flying-robot-2.ogg", volume = 0.6 },
-      { filename = "__base__/sound/flying-robot-3.ogg", volume = 0.6 },
-      { filename = "__base__/sound/flying-robot-4.ogg", volume = 0.6 },
-      { filename = "__base__/sound/flying-robot-5.ogg", volume = 0.6 }
+      { filename = "__base__/sound/flying-robot-1.ogg", volume = 0.1 },
+      { filename = "__base__/sound/flying-robot-2.ogg", volume = 0.1 },
+      { filename = "__base__/sound/flying-robot-3.ogg", volume = 0.1 },
+      { filename = "__base__/sound/flying-robot-4.ogg", volume = 0.1 },
+      { filename = "__base__/sound/flying-robot-5.ogg", volume = 0.1 }
     },
-    max_sounds_per_type = 3,
-    --audible_distance_modifier = 0.5,
-    probability = 1 / (3 * 60) -- average pause between the sound is 3 seconds
+    max_sounds_per_prototype = 1,
+    probability = 1 / (15 * 60)
   },
   dying_sound =
   {
