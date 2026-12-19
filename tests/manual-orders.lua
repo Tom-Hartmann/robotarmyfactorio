@@ -35,6 +35,32 @@ local function destroyBuilding(surface, x, y)
     return position
 end
 
+local function exerciseWarnings(surface)
+    local unit = assert(surface.create_entity{name = "terminator", position = {45, 25}, force = "player"})
+    local second = createNewSquad(storage.Squads.player, unit)
+    addMemberToSquad(second, unit)
+    local count, original = 0, Game.print_force
+    Game.print_force = function(force, msg)
+        if type(msg) == "table" and msg[1] == "army-remote.no-assembler" then count = count + 1 end
+    end
+    orderSquadToRetreat(squad)
+    orderSquadToRetreat(second)
+    orderSquadToRetreat(squad)
+    assert(count == 1, "Repeated warning across squads")
+    local assembler = assert(surface.create_entity{
+        name = "droid-assembling-machine", position = {40, -20}, force = "player", raise_built = true
+    })
+    assembler.destroy()
+    settings.global["robotarmy-no-assembler-warning"] = {value = false}
+    orderSquadToRetreat(second)
+    assert(count == 1, "Muted warning appeared")
+    settings.global["robotarmy-no-assembler-warning"] = {value = true}
+    orderSquadToRetreat(second)
+    assert(count == 2, "Building an assembler did not reset the warning")
+    Game.print_force = original
+    log("TEST retreat warnings passed")
+end
+
 local function exerciseGuard(surface)
     -- #201. A lost LuaCommandable must not cost us its surviving members.
     squad.unitGroup.destroy()
@@ -132,6 +158,7 @@ script.on_nth_tick(11, function(event)
         assert(util.distance(squad.unitGroup.position, post) < 24, "Guard did not return to post")
         assert(squad.command.type == commands.guard, "Guard role lost")
         assert(squad.command.extra.route[1].tag == "original", "Nested guard command changed")
+        exerciseWarnings(surface)
         log("TEST completed")
     end
 end)

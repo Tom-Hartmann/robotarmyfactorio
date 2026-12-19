@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.4.31
+Date: 2026.12.19
+  Changes:
+    - Warn each team once when retreating squads have no droid assembler. Building one resets the warning.
+    - Added a map setting to mute the missing droid assembler warning.
+---------------------------------------------------------------------------------------------------
 Version: 2.4.30
 Date: 2026.12.19
   Bugfixes:

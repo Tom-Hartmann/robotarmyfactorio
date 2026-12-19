@@ -28,5 +28,12 @@ data:extend({
     setting_type = "runtime-global",
     default_value = false,
     order = "d[qrf-size]"
+  },
+  {
+    type = "bool-setting",
+    name = "robotarmy-no-assembler-warning",
+    setting_type = "runtime-global",
+    default_value = true,
+    order = "e[no-assembler]"
   }
 })

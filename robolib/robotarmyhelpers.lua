@@ -450,6 +450,7 @@ function handleDroidAssemblerPlaced(event)
 
     LOGGER.log(string.format("Adding assembler to force %s", force.name))
     storage.DroidAssemblers[force.name][entity.unit_number] = entity
+    if storage.noAssemblerWarned then storage.noAssemblerWarned[force.index] = nil end
     storage.AssemblerNearestEnemies[force.name][entity.unit_number] = {lastChecked = 0,
                                                                       enemy = nil,
                                                                       distance = 0}

@@ -5,7 +5,7 @@ This fork of [Kyranzor's Robot Army](https://github.com/kyranf/robotarmyfactorio
 ## Install
 
 1. Close Factorio. Back up your save.
-2. Put `robotarmy_2.4.30.zip` in your Factorio mods folder. On Windows, use `%APPDATA%\Factorio\mods`. Keep the file zipped.
+2. Put `robotarmy_2.4.31.zip` in your Factorio mods folder. On Windows, use `%APPDATA%\Factorio\mods`. Keep the file zipped.
 3. Start Factorio. In **Mods**, enable **Robot Army - Army Remote**. Disable **Unit Control** if installed. That optional mod takes over movement and disables Robot Army squads.
 4. Load the save with this version active. If the shortcut is hidden, open the shortcut bar menu and pin **Robot Army remote**.
 

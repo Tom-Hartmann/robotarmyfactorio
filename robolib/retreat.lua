@@ -48,10 +48,13 @@ function orderSquadToRetreat(squad)
         squad.command.pos = currentPos
         squad.command.state_changed_since_last_command = false
     else
-        local msg = string.format("There are no droid assemblers to which squad %d can retreat. You should build at least one.",
-                                  squad.squadID)
-        LOGGER.log(msg)
-        Game.print_force(squad.force, msg)
+        -- All squads on a force share the same assembler list and warning.
+        storage.noAssemblerWarned = storage.noAssemblerWarned or {}
+        local force = squad.force
+        if not storage.noAssemblerWarned[force.index] and settings.global["robotarmy-no-assembler-warning"].value then
+            storage.noAssemblerWarned[force.index] = true
+            Game.print_force(force, {"army-remote.no-assembler"})
+        end
         orderSquadToWander(squad, currentPos)
     end
 end
